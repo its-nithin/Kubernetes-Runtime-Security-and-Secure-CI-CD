@@ -1,0 +1,59 @@
+# Falco watches system calls on every node. It gets four Linux capabilities
+# instead of full privileged mode, and no access to the Kubernetes API.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: falco
+---
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: falco
+  namespace: falco
+spec:
+  selector:
+    matchLabels: {app: falco}
+  template:
+    metadata:
+      labels: {app: falco}
+    spec:
+      automountServiceAccountToken: false
+      tolerations:
+        - {key: node-role.kubernetes.io/control-plane, operator: Exists, effect: NoSchedule}
+      securityContext:
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: falco
+          image: docker.io/falcosecurity/falco:0.45.2@sha256:1562a643953f938e02f47319b5214d93a235f11f646d60e9b8a516fd5a64698e
+          args:
+            - /usr/bin/falco
+            - -o
+            - json_output=true
+            - -o
+            - rule_matching=all # report every rule an event matches, not only the first
+            - -o
+            - syslog_output.enabled=false
+          securityContext:
+            runAsUser: 0
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+              add: [BPF, PERFMON, SYS_RESOURCE, SYS_PTRACE]
+          resources:
+            requests: {cpu: 100m, memory: 256Mi}
+            limits: {cpu: "1", memory: 1Gi}
+          readinessProbe:
+            httpGet: {path: /healthz, port: 8765}
+            initialDelaySeconds: 5
+          volumeMounts:
+            - {name: rules, mountPath: /etc/falco/rules.d, readOnly: true}
+            - {name: proc, mountPath: /host/proc, readOnly: true}
+            - {name: containerd, mountPath: /host/run/containerd, readOnly: true}
+      volumes:
+        - name: rules
+          configMap: {name: falco-custom-rules}
+        - name: proc
+          hostPath: {path: /proc}
+        - name: containerd # used to look up container and pod names
+          hostPath: {path: /run/containerd}

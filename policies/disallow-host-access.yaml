@@ -5,12 +5,14 @@ metadata:
 spec:
   validationActions: [Deny]
   matchConstraints:
-    # Kubernetes and Kyverno system components need host access to work.
+    # Kubernetes and Kyverno system components need host access to work. Falco
+    # reads /proc and the container runtime, but is still barred from
+    # privileged mode by the disallow-privileged policy.
     namespaceSelector:
       matchExpressions:
         - key: kubernetes.io/metadata.name
           operator: NotIn
-          values: [kube-system, kyverno, local-path-storage]
+          values: [kube-system, kyverno, local-path-storage, falco]
     resourceRules:
       - apiGroups: [""]
         apiVersions: [v1]

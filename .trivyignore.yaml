@@ -1,0 +1,5 @@
+# Accepted findings. Each one names a single file and says why.
+misconfigurations:
+  - id: KSV-0121
+    paths: [falco/falco.yaml]
+    statement: Falco must read the host's /proc to link system calls to processes. The mount is read-only.

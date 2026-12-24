@@ -59,3 +59,5 @@ jobs:
         with: {persist-credentials: false}
       - run: scripts/cluster-up.sh
       - run: scripts/test-cluster.sh
+      - run: scripts/falco-up.sh
+      - run: scripts/test-detection.sh
