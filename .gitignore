@@ -1,2 +1,5 @@
 .tools/
 __pycache__/
+/CLAUDE.md
+/prompt.md
+/plan-links.md

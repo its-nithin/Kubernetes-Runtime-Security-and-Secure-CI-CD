@@ -1,0 +1,2 @@
+# Keep Linux line endings everywhere. Bash scripts fail with Windows ones.
+* text=auto eol=lf

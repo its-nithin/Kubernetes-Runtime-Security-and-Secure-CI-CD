@@ -44,6 +44,7 @@ commit -> pipeline scans -> cluster admission -> network and access limits -> Fa
 
 - Falco **detects but does not block**, and alerts go only to its log. A real setup would send them to a chat or paging tool.
 - Images are **not signed**, so the cluster does not verify that an image came from this pipeline.
+- The scanned image is **not the exact one** used in the cluster tests. Each job builds its own from the same Dockerfile, and package updates can differ between builds. A real setup would build once, then scan, sign and deploy that same image.
 - The pipeline **tests** the cluster controls but does not deploy to a long-lived cluster.
 - Nothing here has run on a cloud provider. Tests use a local kind cluster on GitHub's machines.
 - The attacks are simple simulations of single techniques. They do not measure how Falco copes with an attacker who tries to hide.
