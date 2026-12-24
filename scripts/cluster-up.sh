@@ -17,7 +17,12 @@ echo "a93cbe980ce77142f6a5b2c0fdee72a2aaa7b1d0434116d2adbed1909dc9483e  .tools/k
 # Server-side apply, because Kyverno's definitions exceed the client-side limit.
 kubectl "${ctx[@]}" apply --server-side -f .tools/kyverno.yaml >/dev/null
 kubectl "${ctx[@]}" -n kyverno wait deployment --all --for=condition=Available --timeout=240s
-kubectl "${ctx[@]}" apply -f policies/
+# Kyverno can report ready a moment before the cluster routes traffic to it.
+for attempt in $(seq 30); do
+  if kubectl "${ctx[@]}" apply -f policies/; then break; fi
+  if [ "$attempt" -eq 30 ]; then echo "could not install the policies" >&2; exit 1; fi
+  sleep 2
+done
 
 docker build -t demo-api:0.1.0 .
 kind load docker-image demo-api:0.1.0 --name runtime-security
