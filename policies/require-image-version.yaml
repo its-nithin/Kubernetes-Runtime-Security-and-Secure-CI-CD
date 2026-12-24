@@ -1,0 +1,30 @@
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: require-image-version
+spec:
+  validationActions: [Deny]
+  matchConstraints:
+    # Kubernetes and Kyverno system components need host access to work.
+    namespaceSelector:
+      matchExpressions:
+        - key: kubernetes.io/metadata.name
+          operator: NotIn
+          values: [kube-system, kyverno, local-path-storage]
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [pods, pods/ephemeralcontainers]
+  variables:
+    - name: allContainers
+      expression: >-
+        object.spec.containers +
+        object.spec.?initContainers.orValue([]) +
+        object.spec.?ephemeralContainers.orValue([])
+  validations:
+    - message: Images need a version tag other than "latest", or a digest.
+      expression: >-
+        variables.allContainers.all(c,
+        c.image.contains('@sha256:') ||
+        (c.image.matches(':[^/:]+$') && !c.image.endsWith(':latest')))

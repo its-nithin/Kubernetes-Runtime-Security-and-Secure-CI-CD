@@ -1,0 +1,29 @@
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: disallow-host-access
+spec:
+  validationActions: [Deny]
+  matchConstraints:
+    # Kubernetes and Kyverno system components need host access to work. Falco
+    # reads /proc and the container runtime, but is still barred from
+    # privileged mode by the disallow-privileged policy.
+    namespaceSelector:
+      matchExpressions:
+        - key: kubernetes.io/metadata.name
+          operator: NotIn
+          values: [kube-system, kyverno, local-path-storage, falco]
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [pods]
+  validations:
+    - message: Sharing the host network, PID or IPC namespace is not allowed.
+      expression: >-
+        object.spec.?hostNetwork.orValue(false) == false &&
+        object.spec.?hostPID.orValue(false) == false &&
+        object.spec.?hostIPC.orValue(false) == false
+    - message: Mounting host folders is not allowed.
+      expression: >-
+        object.spec.?volumes.orValue([]).all(v, !has(v.hostPath))

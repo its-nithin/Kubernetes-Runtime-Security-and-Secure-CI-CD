@@ -1,0 +1,26 @@
+# Deny all traffic in the namespace, then allow only what the app needs.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny
+  namespace: demo
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-client-to-demo-api
+  namespace: demo
+spec:
+  podSelector:
+    matchLabels: {app: demo-api}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector: {}
+          podSelector:
+            matchLabels: {demo-api-client: "true"}
+      ports:
+        - port: 8080
