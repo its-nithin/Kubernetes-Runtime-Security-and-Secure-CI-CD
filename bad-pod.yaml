@@ -1,0 +1,21 @@
+# Deliberately unsafe. Proves that a failed scan blocks a merge.
+# Never merge or deploy this. No script applies it to a cluster.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: bad-pod
+  namespace: demo
+spec:
+  automountServiceAccountToken: false
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 10001
+    runAsGroup: 10001
+    seccompProfile: {type: RuntimeDefault}
+  containers:
+    - name: bad-pod
+      image: demo-api:0.1.0
+      securityContext:
+        privileged: true # the one setting this test is about
+        readOnlyRootFilesystem: true
+        capabilities: {drop: [ALL]}
