@@ -10,6 +10,10 @@ PASS  blocked: privileged container
 PASS  blocked: vulnerable image
 ```
 
+## A failed check blocks the merge
+
+All six checks are required on `main`. To test that, [pull request 4](https://github.com/its-nithin/Kubernetes-Runtime-Security-and-Secure-CI-CD/pull/4) added a privileged pod on 24 December 2026. The `config` check failed with one high finding, the other five passed, and GitHub disabled the merge button with "Required checks failing". The pull request was closed without merging.
+
 ## Cluster controls
 
 ```
